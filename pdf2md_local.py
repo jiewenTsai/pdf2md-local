@@ -41,7 +41,7 @@ import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 
-__version__ = "1.2.0"
+__version__ = "1.2.1"
 APP = "pdf2md-local"
 
 IS_WINDOWS = os.name == "nt"
@@ -1850,8 +1850,9 @@ def run_batch(config, opts, pdf_files, move_source):
             status = "failed"
         counts[status] += 1
         results.append((pdf_path, status))
-        # Unattended runs move skipped/failed files aside so they are not retried forever
-        if opts.unattended and move_source and status != "done":
+        # Skipped files always move aside (a manual run left them in the input folder to be skipped again on
+        # every run, 1.2.1); failed ones only in unattended runs, where they would otherwise be retried forever
+        if move_source and (status == "skipped" or (status == "failed" and opts.unattended)):
             moved_to = move_without_overwrite(pdf_path, inbox / status)
             log(log_file, f"Moved to {status}/: {moved_to.name}")
     log(log_file, f"=== Batch end: {counts['done']} done, {counts['skipped']} skipped, {counts['failed']} failed")

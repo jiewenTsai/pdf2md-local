@@ -126,6 +126,25 @@ class FolderTest(unittest.TestCase):
                 pdf2md.run_batch({}, opts, [], move_source=True)
         self.assertFalse(self.output.exists())
 
+    def test_manual_run_moves_skipped_but_leaves_failed(self):
+        skipped, failed = self.inbox / "dup.pdf", self.inbox / "bad.pdf"
+        skipped.write_bytes(b"%PDF dup")
+        failed.write_bytes(b"%PDF bad")
+        opts = SimpleNamespace(inbox=self.inbox, output=self.output, tool="mineru", allow_cpu=False,
+                               unattended=False, mode="manual")
+
+        def fake(config, pdf_path, *rest):
+            if pdf_path.name == "bad.pdf":
+                raise RuntimeError("boom")
+            return "skipped"
+        with mock.patch.object(pdf2md, "tool_version", return_value="x"), \
+                mock.patch.object(pdf2md, "require_gpu", return_value=("gpu", "test")), \
+                mock.patch.object(pdf2md, "process_one", side_effect=fake):
+            pdf2md.run_batch({}, opts, [skipped, failed], move_source=True)
+        self.assertTrue((self.inbox / "skipped" / "dup.pdf").exists())
+        self.assertFalse(skipped.exists())
+        self.assertTrue(failed.exists(), "a manual run leaves a failed PDF where the user can see it")
+
     def test_watcher_follows_a_moved_inbox(self):
         config = self.marked_config()
         moved = self.root / "renamed inbox"

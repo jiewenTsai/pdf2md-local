@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 (2026-12-01)
+
+- **Skipped PDFs leave the input folder in manual runs too.** A PDF skipped because its md already exists now always moves to `input_pdf/skipped/`. Before, only the watcher moved it; a manual `pdf2md-local inbox` left it in place, where every later run skipped it again. Failed PDFs still stay put in a manual run, so you can see them.
+
 ## 1.2.0 (2026-11-27)
 
 - **New command `recheck [--apply]`.** It finds PDFs in `input_pdf/skipped/` that versions up to 1.1.0 skipped by mistake. Each PDF is shown as `same file`, `copy`, `MISTAKE` or `CHECK`. The folder's title is looked for on the PDF's first page (with pypdfium2, which comes with MinerU) or in its file name. `--apply` backs up the index, removes the wrong entries and sends those PDFs back to be converted. Without `--apply`, nothing changes.
